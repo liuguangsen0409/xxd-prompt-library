@@ -19,10 +19,15 @@
       </div>
     </section>
 
-    <section class="space-y-4 border-t border-dashed border-muted pt-6">
-      <p class="text-base font-semibold text-foreground">
-        自定义设置
-      </p>
+    <section ref="settingsRef" tabindex="-1" class="scroll-mt-28 space-y-4 rounded-lg border-t border-dashed border-muted pt-6 outline-none transition-shadow motion-reduce:transition-none" :class="{ 'ring-2 ring-primary/30 ring-offset-4 ring-offset-background': settingsHighlighted }">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <p class="text-base font-semibold text-foreground">
+          自定义设置
+        </p>
+        <UiButton type="button" variant="ghost" size="sm" class="gap-1.5" @click="generatorRef?.scrollToPanel()">
+          返回生图区 <Icon name="lucide:arrow-down" class="size-3.5" />
+        </UiButton>
+      </div>
 
       <div class="space-y-2">
         <p class="text-sm text-muted-foreground">
@@ -236,12 +241,24 @@
         <span class="text-sm font-normal opacity-80">复制完整拼装后的提示词（推荐）</span>
       </UiButton>
     </div>
+
+    <PromptImageGenerator
+      ref="generatorRef"
+      v-model:extra="extraRequirements"
+      :prompt="originalPrompt ? fullRequest : ''"
+      :title="page?.title || '当前风格'"
+      :ratio="canvas"
+      :output-mode="outputMode"
+      :summary="[canvas, OUTPUT_MODES.find(m => m.value === outputMode)?.label || '', TEXT_MODES.find(m => m.value === textMode)?.label || '']"
+      @edit="editSettings"
+    />
   </div>
 </template>
 
 <script setup lang="ts">
 import { useToast } from '@/components/ui/toast/use-toast';
 import { cn } from '@/lib/utils';
+import PromptImageGenerator from './PromptImageGenerator.vue';
 
 type OutputMode = 'TOP_BOTTOM' | 'LEFT_RIGHT' | 'DESIGN_ONLY' | 'WALLPAPER_PACK';
 type TextMode = 'ORIGINAL_PROMPT_GENERATED' | 'USER_EXACT' | 'NONE';
@@ -284,6 +301,22 @@ const TEXT_MODES: { value: TextMode; label: string; desc: string; icon: string }
   { value: 'NONE', label: '不要文字', desc: '不添加任何文字', icon: 'lucide:ban' },
 ];
 
+const { page } = useContent();
+const settingsRef = useTemplateRef<HTMLElement>('settingsRef');
+const generatorRef = useTemplateRef<InstanceType<typeof PromptImageGenerator>>('generatorRef');
+const settingsHighlighted = ref(false);
+let highlightTimer: ReturnType<typeof setTimeout> | undefined;
+function editSettings() {
+  clearTimeout(highlightTimer);
+  settingsHighlighted.value = true;
+  settingsRef.value?.focus({ preventScroll: true });
+  settingsRef.value?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: 'start' });
+  highlightTimer = setTimeout(() => {
+    settingsHighlighted.value = false;
+  }, 2200);
+}
+onBeforeUnmount(() => clearTimeout(highlightTimer));
+
 const selectedRatio = ref('3:4');
 const isCustomRatio = ref(false);
 const customCanvas = ref('');
@@ -306,7 +339,7 @@ const originalRef = useTemplateRef<HTMLElement>('originalRef');
 const originalPrompt = ref('');
 
 onMounted(() => {
-  const clone = originalRef.value?.cloneNode(true) as HTMLElement | undefined;
+  const clone = (originalRef.value?.querySelector('pre code') || originalRef.value)?.cloneNode(true) as HTMLElement | undefined;
   clone?.querySelectorAll('style, script').forEach(n => n.remove());
   originalPrompt.value = (clone?.textContent ?? '')
     .replaceAll(/\s*\/\/\s*\[!code (focus|\+\+|--|error|warning)\]/g, '')

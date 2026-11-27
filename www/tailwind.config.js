@@ -18,8 +18,8 @@ export default {
     },
     extend: {
       fontFamily: {
-        sans: ['Geist', 'Noto Sans CJK SC'],
-        mono: ['Geist Mono'],
+        sans: ['Geist', 'Noto Sans CJK SC', 'sans-serif'],
+        mono: ['Geist Mono', 'monospace'],
       },
       colors: {
         border: 'hsl(var(--border))',

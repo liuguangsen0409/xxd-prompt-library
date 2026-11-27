@@ -41,11 +41,11 @@ export function privateId(secret: string, value: string) {
 }
 
 export class LoginStore {
-  private redis: Pick<Redis, 'eval'>;
+  private redis: Pick<Redis, 'eval' | 'get' | 'set'>;
   private secret: string;
   private appId: string;
 
-  constructor(redis: Pick<Redis, 'eval'>, secret: string, appId: string) {
+  constructor(redis: Pick<Redis, 'eval' | 'get' | 'set'>, secret: string, appId: string) {
     this.redis = redis;
     this.secret = secret;
     this.appId = appId;
@@ -76,5 +76,14 @@ export class LoginStore {
 
   async consume(code: string) {
     return this.redis.eval<string[], string>(consumeScript, [this.key('code', code)], []);
+  }
+
+  // 昵称是用户自己填的展示名，按私有 ID 存放，与验证码一样不落任何 OpenID。
+  async profile(id: string) {
+    return this.redis.get<string>(this.key('profile', id));
+  }
+
+  async saveProfile(id: string, nickname: string) {
+    await this.redis.set(this.key('profile', id), nickname, { ex: 60 * 60 * 24 * 365 });
   }
 }

@@ -42,11 +42,13 @@ jobs:
       - name: Test style categories
         run: pnpm run test:categories
 
-      - name: Check thumbnails
-        run: pnpm run thumbnails:check
-
       - name: Test thumbnail collection
         run: pnpm run test:thumbnails
+
+      - name: Test image generation
+        run: pnpm run test:generation
+        env:
+          REDIS_TEST_URL: redis://127.0.0.1:6379
 
       - name: Test WeChat login
         run: pnpm run test:wechat

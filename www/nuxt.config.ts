@@ -12,6 +12,12 @@ export default defineNuxtConfig({
     '@': fileURLToPath(new URL('..', import.meta.url)),
   },
   runtimeConfig: {
+    generation: {
+      apiKey: '',
+      model: 'gemini-3.1-flash-image',
+      userDailyLimit: 5,
+      globalDailyLimit: 100,
+    },
     wechat: {
       appId: '',
       token: '',
@@ -32,6 +38,8 @@ export default defineNuxtConfig({
   routeRules: {
     // Pagination and full-list requests must not share a static response.
     '/api/styles': { prerender: false },
+    '/api/generation/**': { prerender: false, headers: { 'cache-control': 'no-store' } },
+    '/api/generation': { prerender: false, headers: { 'cache-control': 'no-store' } },
     '/api/wechat': { prerender: false, headers: { 'cache-control': 'no-store' } },
     '/api/login/**': { prerender: false, headers: { 'cache-control': 'no-store' } },
     '/api/_auth/**': { prerender: false, headers: { 'cache-control': 'no-store' } },

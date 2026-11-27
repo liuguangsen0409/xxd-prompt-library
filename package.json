@@ -47,6 +47,7 @@
     "thumbnails": "node www/scripts/prepare-thumbnails.mjs",
     "thumbnails:check": "node www/scripts/prepare-thumbnails.mjs --check",
     "test:thumbnails": "node --test www/scripts/thumbnails.test.mjs",
+    "test:generation": "node --experimental-strip-types --test www/scripts/image-generation.test.mjs www/scripts/generation-quota.test.mjs",
     "test:wechat": "node --experimental-strip-types --test www/scripts/wechat.test.mjs www/scripts/login-store.test.mjs",
     "categories": "node --experimental-strip-types www/scripts/classify-styles.mjs",
     "categories:check": "node --experimental-strip-types www/scripts/classify-styles.mjs --check",

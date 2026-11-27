@@ -1,4 +1,5 @@
 import { dirname, join } from 'node:path';
+import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 import tailwindcss from '@tailwindcss/vite';
 
@@ -16,7 +17,7 @@ export default defineNuxtConfig({
     'nuxt-og-image',
     '@nuxt/scripts',
     '@nuxtjs/i18n',
-    '@nuxt/fonts',
+    ...(process.env.NODE_ENV === 'development' ? [] : ['@nuxt/fonts']),
   ],
   shadcn: {
     prefix: 'Ui',

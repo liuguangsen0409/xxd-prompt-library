@@ -1,4 +1,5 @@
 import process from 'node:process';
+import { defaultNickname } from '../../../../lib/identity';
 import { normalizeCode } from '../../lib/wechat';
 
 export default defineEventHandler(async (event) => {
@@ -39,6 +40,9 @@ export default defineEventHandler(async (event) => {
   }
   if (!id)
     throw createError({ statusCode: 400, statusMessage: 'Invalid code', data: { message: '验证码不正确、已过期或已使用，请向公众号重新发送「登录」。' } });
-  await replaceUserSession(event, { user: { id }, loggedInAt: new Date().toISOString() });
+  // 读不到已保存的昵称就回落到派生短码，档案读取失败不应阻断登录。
+  const saved = await store.profile(id).catch(() => null);
+  const nickname = typeof saved === 'string' && saved ? saved : defaultNickname(id);
+  await replaceUserSession(event, { user: { id, nickname }, loggedInAt: new Date().toISOString() });
   return { ok: true };
 });
