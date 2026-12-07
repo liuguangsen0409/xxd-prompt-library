@@ -84,3 +84,27 @@ test('checkpoints uploads privately and resumes without uploading twice', async 
     await rm(dir, { recursive: true, force: true });
   }
 });
+
+test('saves local WebP thumbnail into publicThumbnailsDir without uploading', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'xxd-thumbnails-local-'));
+  try {
+    const publicPath = join(dir, 'public.json');
+    const publicThumbnailsDir = join(dir, 'thumbnails');
+    await writeFile(publicPath, '{}');
+    const input = await sharp({ create: { width: 600, height: 800, channels: 3, background: 'green' } }).png().toBuffer();
+    const status = await syncImage('https://example.com/detail.webp', {
+      publicPath,
+      publicThumbnailsDir,
+      download: async () => input,
+    });
+    assert.equal(status, 'generated');
+    const publicData = JSON.parse(await readFile(publicPath, 'utf8'));
+    const entry = publicData['https://example.com/detail.webp'];
+    assert.ok(entry.src.startsWith('/thumbnails/xxd-'));
+    assert.ok(entry.src.endsWith('.webp'));
+    assert.equal(entry.width, 480);
+    assert.equal(entry.height, 640);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});

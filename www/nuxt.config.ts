@@ -36,6 +36,8 @@ export default defineNuxtConfig({
     },
   },
   routeRules: {
+    // Immutable hashed thumbnails served from www/public/thumbnails/
+    '/thumbnails/**': { headers: { 'cache-control': 'public, max-age=31536000, immutable' } },
     // Pagination and full-list requests must not share a static response.
     '/api/styles': { prerender: false },
     '/api/generation/**': { prerender: false, headers: { 'cache-control': 'no-store' } },

@@ -203,8 +203,22 @@ async function shuffle() {
 
 function imageError(event: Event, fallback?: string) {
   const image = event.target as HTMLImageElement;
-  if (fallback && image.dataset.fallbackFor !== image.getAttribute('src')) {
+  const currentSrc = image.getAttribute('src') ?? '';
+  const retries = Number(image.dataset.retryCount ?? '0');
+  if (currentSrc && retries < 2) {
+    image.dataset.retryCount = String(retries + 1);
+    const delayMs = retries === 0 ? 600 : 1500;
+    window.setTimeout(() => {
+      if (!image.isConnected)
+        return;
+      const separator = currentSrc.includes('?') ? '&' : '?';
+      image.src = `${currentSrc.split('#')[0]}${separator}_retry=${retries + 1}`;
+    }, delayMs);
+    return;
+  }
+  if (fallback && image.dataset.fallbackFor !== currentSrc) {
     image.dataset.fallbackFor = fallback;
+    image.dataset.retryCount = '0';
     image.src = fallback;
     return;
   }

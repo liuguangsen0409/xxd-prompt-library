@@ -1,6 +1,7 @@
 import { Buffer } from 'node:buffer';
 import { createHash } from 'node:crypto';
-import { readFile, rename, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import sharp from 'sharp';
 import { parse } from 'yaml';
@@ -72,11 +73,11 @@ function publicRecord(record) {
   return { src: record.url, width: record.width, height: record.height, bytes: record.bytes, recipe: record.recipe };
 }
 
-export async function syncImage(originalUrl, { manifestPath, publicPath, download, upload }) {
+export async function syncImage(originalUrl, { manifestPath, publicPath, publicThumbnailsDir, download, upload }) {
   const publicData = await readJson(publicPath);
   if (publicData[originalUrl]?.recipe === RECIPE && publicData[originalUrl]?.src)
     return 'skipped';
-  const manifest = await readJson(manifestPath);
+  const manifest = manifestPath ? await readJson(manifestPath) : {};
   const previous = manifest.uploads?.find(item => item.originalUrl === originalUrl && item.recipe === RECIPE);
   if (previous) {
     await save(async () => {
@@ -90,6 +91,25 @@ export async function syncImage(originalUrl, { manifestPath, publicPath, downloa
   const output = await createThumbnail(await download(originalUrl, original?.source));
   const metadata = await sharp(output).metadata();
   const file = `xxd-${createHash('sha256').update(originalUrl).digest('hex').slice(0, 16)}-${RECIPE}.webp`;
+
+  if (publicThumbnailsDir && !upload) {
+    await mkdir(publicThumbnailsDir, { recursive: true });
+    await writeFile(join(publicThumbnailsDir, file), output);
+    const localRecord = {
+      src: `/thumbnails/${file}`,
+      width: metadata.width,
+      height: metadata.height,
+      bytes: output.length,
+      recipe: RECIPE,
+    };
+    await save(async () => {
+      const currentPublic = await readJson(publicPath);
+      currentPublic[originalUrl] = localRecord;
+      await writeJson(publicPath, currentPublic);
+    });
+    return 'generated';
+  }
+
   const uploaded = await upload(output, file);
   const record = {
     file,

@@ -1,6 +1,6 @@
 ---
 name: collecting-xxd-panel
-description: Use when 用户要求收录新的 xxd-panel 仓库（如 xxd-panel-002、xxd-panel-003）、抓取 xxd-panel 原仓库、新增 Prompt 文章，或问「下一篇提示词文章怎么加」时使用；也响应 collecting-xxd-prompt 的称呼，自动完成原图与首页缩略图收录
+description: Use when 用户要求收录新的 xxd-panel 仓库（如 xxd-panel-002、xxd-panel-003）、抓取 xxd-panel 原仓库、新增 Prompt 文章，或问「下一篇提示词文章怎么加」时使用；也响应 collecting-xxd-prompt 的称呼，自动完成详情页 WebP 图床与首页本地缩略图收录
 ---
 
 # 收录 xxd-panel 文章
@@ -26,19 +26,19 @@ description: Use when 用户要求收录新的 xxd-panel 仓库（如 xxd-panel-
 
 title 直接用**原仓库 README 顶部标题「｜」之后的风格名**（如 001「复古稚趣志」、002「俏皮包豪斯」），不含 Panel 编号。README 缺失或没有这种格式时，再从内容提炼并给用户 2-3 个候选。
 
-### 3. 样张上传 imgBB
+### 3. 样张压缩并推送到图床仓库 `xxd-prompt-images`
 
 - 只选 **4 张 3:4 上下双联款**（惯例为 `sample-09.png` ~ `sample-12.png`，文件名不同时按图片内容判断），不收 16:9 组
-- 下载到 /tmp 并改名 `<slug>-sample-XX.png`（各仓库样张同名，防覆盖混淆）
-- 上传原图到 ImgBB，key 从项目根 `.env` 读取；取 `data.image.url` 作为详情页直链。不要打印凭据、完整上传响应或删除链接。不要将默认 `thumb` 当作本站首页缩略图。
-- **追加**进 `imgbb-manifest.json` 的 `uploads[]`，字段与现有条目一致：`file`（**记改名后的本地文件名**，如 `xxd-panel-002-sample-09.png`）/ `source`（原仓库 blob 链接）/ `desc` / `url` / `thumb` / `deleteUrl`（上传响应里当场取，不补记）/ `uploadedAt`
-- 验证：每个直链 `curl -I` 返回 200
+- 下载原图并用 `sharp` 转为高清 WebP（`rotate().resize({ width: 1200, withoutEnlargement: true }).webp({ quality: 82 })`），保存到主仓库同级的图片仓库 `../xxd-prompt-images/<slug>/<name>.webp`（例如 `../xxd-prompt-images/xxd-panel-351/sample-09.webp`；每章独立一个目录）
+- 在 `../xxd-prompt-images` 中 `git add <slug> && git commit -m "feat: add <slug> images" && git push origin main`
+- 详情页直链格式为：`https://liuguangsen0409.github.io/xxd-prompt-images/<slug>/<name>.webp`
+- 验证：GitHub Pages 部署完成后，每个直链 `curl -I` 返回 200
 
 ### 4. 创建文章
 
 `www/content/2.prompts/<下一个序号>.<slug>.md`，结构完全镜像 `1.xxd-panel-001.md`：
 
-frontmatter（title / description / icon / styleCategory）→ `::sample-grid`（imgBB 直链 + `alt: <slug> 样张`）→ `## 它是什么` → `## 风格速览` → `## 提示词与运行适配器`（一句话引言 + `::prompt-builder` 包 ```text 代码块）→ `::prompt-source`。
+frontmatter（title / description / icon / styleCategory）→ `::sample-grid`（`xxd-prompt-images` GitHub Pages WebP 直链 + `alt: <slug> 样张`）→ `## 它是什么` → `## 风格速览` → `## 提示词与运行适配器`（一句话引言 + `::prompt-builder` 组件包 ```text 代码块）→ `::prompt-source`。
 
 关键点：
 
@@ -62,14 +62,11 @@ pnpm thumbnails xxd-panel-225 # 换成正在收录的实际 slug
 pnpm thumbnails xxd-panel-225 --check
 ```
 
-- 脚本 `www/scripts/prepare-thumbnails.mjs` 自动读取文章选图，分别生成 480px 宽、quality 72 的 WebP，保留比例且不放大小图，然后上传 ImgBB。不合并三张图。
-- 默认处理前三张首页图片及第四张备用图；存在 `gallery.images` 时按实际首页选图生成。详情页 `sample-grid.images` 不改，仍是高清原图。
-- 每次上传立即追加本地 `imgbb-manifest.json`（含 `originalUrl`、`recipe`、尺寸、deleteUrl），公开映射写入 `www/data/style-thumbnails.json`。映射必须随文章提交，但本地 manifest 和 `.env` 绝不提交。
-- 已处理图片会跳过，支持断点恢复。首次迁移或补齐全站用 `pnpm thumbnails --all --limit 10 --interval-seconds 10`，每次只处理一批，不代表全站完成；全站完成以 `pnpm thumbnails:check` 为准。
-- 上传失败后查看错误及 ImgBB 后台记录再重跑，禁止无上限重试或手工猜测缩略图地址。网络或凭据阻塞时保留已完成记录，并明确报告尚未完成；不能只上传原图就声称收录完成。
-- 收录收尾前必须通过指定 slug 的离线完整性检查；构建本身不会在 CI 中上传。全站历史迁移未完成时如实报告进度，不要把兼容回退当成收录完成。
-
-默认每批最多 10 张、单线程、两张之间间隔 10 秒；`--limit` 控制每次最多处理的数量，`--interval-seconds` 控制间隔。这是保守策略，不是 ImgBB 官方配额。限流立即停止，记录公开限流响应头及下次允许尝试时间到 `.cache/thumbnail-upload-state.json`；无恢复时间时按 1、2、4、8、16、24 小时逐步退避，冷却期间运行不发上传请求。网络超时等结果不确定的上传不自动重试。每日仍持续被限流时应检查账户限制，不更换 key 或网络绕过限额。
+- 脚本 `www/scripts/prepare-thumbnails.mjs` 自动读取文章选图，分别生成 480px 宽、quality 72 的 WebP，保留比例且不放大小图，直接保存到本地 `www/public/thumbnails/`，不再上传第三方图床。不合并三张图。
+- 默认处理前三张首页图片及第四张备用图；存在 `gallery.images` 时按实际首页选图生成。详情页 `sample-grid.images` 保留 `xxd-prompt-images` 上的 1200px 高清 WebP。
+- 公开映射写入 `www/data/style-thumbnails.json`（`src` 为 `/thumbnails/<hash>-webp-w480-q72-v1.webp`）。`www/public/thumbnails/` 新增的缩略图和 `www/data/style-thumbnails.json` 必须随文章一并提交。
+- 已处理图片会跳过；全站完整性检查使用 `pnpm thumbnails:check`。
+- 收录收尾前必须通过指定 slug 的离线完整性检查；不能只放详情页大图就声称收录完成。
 
 ### 7. 逐字校验
 
@@ -79,7 +76,7 @@ pnpm thumbnails xxd-panel-225 --check
 
 - 中文标点检查：`grep -n '[一-鿿][.:;,!?]' <文章>`（代码块、比例、URL 除外），正文与 description 改全角
 - `pnpm dev` 访问新文章页：200、样张渲染、PromptBuilder 预览默认拼装正确、无 SSR 报错
-- 首页验证：新风格的三张图请求 ImgBB 缩略图直链，不经过 `/api/image-proxy`；详情页和放大仍使用原图。
+- 首页验证：新风格的三张图请求同域 `/thumbnails/*.webp` 本地静态资源，不经过 `/api/image-proxy`；详情页和放大使用 `xxd-prompt-images` 的高清 WebP。
 - `pnpm categories <slug> --check`、`pnpm thumbnails <slug> --check` 与 `pnpm lint`；全站迁移使用 `pnpm thumbnails:check` 查看剩余量
 
 ### 9. 收尾
@@ -94,10 +91,8 @@ pnpm thumbnails xxd-panel-225 --check
 | 把归档标题写进正文或额外说明 | 只去掉，不解释 |
 | 「优化」原始提示词（补句号、改标点） | 逐字引用，diff 零差异 |
 | 上游原文含整段重复（粘贴事故，如 024） | 保留第一份完整版本并删去重复，在 `::prompt-source` 的 slot 里注明；两个版本有措辞差异时保留信息更全的一份，必要时问用户 |
-| 提交 `imgbb-manifest.json` 或 `.env` | 已 gitignore，绝不提交 |
-| 改 `1.usage.md` 来适配新文章 | usage 是全系列通用页，新文章不需要动它 |
-| 忘记 manifest 追加记录 | 每张图上传后立即写入，含 deleteUrl |
-| 只上传原图，遗漏首页小图 | 建文章后执行 `pnpm thumbnails <slug>` 并通过 `--check` |
+| 忘记推送 `xxd-prompt-images` | 先 commit & push 图片仓库，再提交文章，避免详情页 404 |
+| 只放详情页图，遗漏首页小图 | 建文章后执行 `pnpm thumbnails <slug>` 并通过 `--check`，并提交 `www/public/thumbnails/` 新文件 |
 | 把小图地址写进 sample-grid | 详情页保留原图；小图只进入公开缩略图映射 |
 
 ## Red Flags - 停下来问用户
