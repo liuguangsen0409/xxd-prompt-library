@@ -20,6 +20,52 @@ export function wechatStore(settings: ReturnType<typeof wechatSettings>) {
   return new LoginStore(redis, settings.secret, settings.appId);
 }
 
+export async function withTimeout<T>(promise: Promise<T>, timeoutMs: number): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      promise,
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new Error(`Operation timed out after ${timeoutMs}ms`)), timeoutMs);
+      }),
+    ]);
+  } finally {
+    if (timer)
+      clearTimeout(timer);
+  }
+}
+
+export function isAllowedLoginOrigin(event: H3Event, settings: ReturnType<typeof wechatSettings>) {
+  const origin = getHeader(event, 'origin');
+  if (!origin)
+    return false;
+  const requestOrigin = getRequestURL(event).origin;
+  if (import.meta.dev)
+    return origin === requestOrigin;
+  if (origin === settings.origin)
+    return true;
+  if (process.env.VERCEL && origin === requestOrigin && /^https:\/\/[a-z0-9-]+\.vercel\.app$/i.test(origin))
+    return true;
+  return false;
+}
+
+let pingCache: { at: number; ok: boolean } | undefined;
+
+export async function pingWechatRedis(settings: ReturnType<typeof wechatSettings>, timeoutMs = 3000) {
+  const now = Date.now();
+  if (pingCache && now - pingCache.at < 15_000)
+    return pingCache.ok;
+  try {
+    const redis = new Redis({ url: settings.redisUrl, token: settings.redisToken, automaticDeserialization: false, retry: false });
+    await withTimeout(redis.ping(), timeoutMs);
+    pingCache = { at: now, ok: true };
+    return true;
+  } catch {
+    pingCache = { at: now, ok: false };
+    return false;
+  }
+}
+
 export async function smallRequestBody(event: H3Event, maximum: number) {
   const parts: Buffer[] = [];
   let size = 0;

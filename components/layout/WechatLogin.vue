@@ -58,7 +58,7 @@
             class="border-input bg-background ring-offset-background focus-visible:ring-ring h-11 w-full rounded-md border px-3 text-center text-base tracking-widest focus-visible:outline-none focus-visible:ring-2 disabled:opacity-50"
           >
           <p id="wechat-login-message" class="text-muted-foreground min-h-5 text-sm" :class="{ 'text-destructive': error }" aria-live="polite">
-            {{ error || (available === false ? '登录功能正在准备中，你可以继续浏览和复制提示词。' : '验证码自生成起 5 分钟有效，请勿转发给他人。') }}
+            {{ error || (available === false ? '登录服务暂时不可用（验证码存储未连通），你可以继续浏览和复制提示词。' : '验证码自生成起 5 分钟有效，请勿转发给他人。') }}
           </p>
           <UiButton type="submit" :disabled="busy || available !== true || !/^\d{6}$/.test(code)">
             {{ busy ? '正在登录…' : '登录' }}

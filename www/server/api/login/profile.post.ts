@@ -3,10 +3,8 @@ import { normalizeNickname } from '../../../../lib/identity';
 
 export default defineEventHandler(async (event) => {
   const settings = wechatSettings(event);
-  const origin = getHeader(event, 'origin');
-  const expectedOrigin = import.meta.dev ? getRequestURL(event).origin : settings.origin;
-  if (origin !== expectedOrigin)
-    throw createError({ statusCode: 403, statusMessage: 'Invalid origin' });
+  if (!isAllowedLoginOrigin(event, settings))
+    throw createError({ statusCode: 403, statusMessage: 'Invalid origin', data: { message: '请求来源校验失败，请刷新页面后重试。' } });
   if (!getHeader(event, 'content-type')?.startsWith('application/json'))
     throw createError({ statusCode: 415, statusMessage: 'JSON required' });
   const session = await requireUserSession(event);
