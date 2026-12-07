@@ -1637,20 +1637,6 @@
     "bytes": 16390,
     "recipe": "webp-w480-q72-v1"
   },
-  "https://liuguangsen0409.github.io/xxd-prompt-images/xxd-panel-060/sample-10.webp": {
-    "src": "/thumbnails/xxd-thumb-0238.webp",
-    "width": 480,
-    "height": 640,
-    "bytes": 12622,
-    "recipe": "webp-w480-q72-v1"
-  },
-  "https://liuguangsen0409.github.io/xxd-prompt-images/xxd-panel-060/sample-11.webp": {
-    "src": "/thumbnails/xxd-thumb-0239.webp",
-    "width": 480,
-    "height": 640,
-    "bytes": 15190,
-    "recipe": "webp-w480-q72-v1"
-  },
   "https://liuguangsen0409.github.io/xxd-prompt-images/xxd-panel-060/sample-12.webp": {
     "src": "/thumbnails/xxd-thumb-0240.webp",
     "width": 480,
@@ -10217,6 +10203,20 @@
     "width": 480,
     "height": 640,
     "bytes": 33366,
+    "recipe": "webp-w480-q72-v1"
+  },
+  "https://liuguangsen0409.github.io/xxd-prompt-images/xxd-panel-060/sample-01.webp": {
+    "src": "/thumbnails/xxd-66205d0d0a0daf14-webp-w480-q72-v1.webp",
+    "width": 480,
+    "height": 640,
+    "bytes": 12156,
+    "recipe": "webp-w480-q72-v1"
+  },
+  "https://liuguangsen0409.github.io/xxd-prompt-images/xxd-panel-060/sample-02.webp": {
+    "src": "/thumbnails/xxd-6359dce75ce944c7-webp-w480-q72-v1.webp",
+    "width": 480,
+    "height": 640,
+    "bytes": 6806,
     "recipe": "webp-w480-q72-v1"
   }
 }
